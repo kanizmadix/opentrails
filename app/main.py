@@ -107,7 +107,7 @@ def _register_pages(app: FastAPI) -> None:
     async def home(request: Request):
         if app.state.templates is None:
             return HTMLResponse("<h1>OpenTrails</h1><p>Frontend not yet built.</p>")
-        return app.state.templates.TemplateResponse("home.html", {"request": request})
+        return app.state.templates.TemplateResponse(request, "home.html")
 
 
 app = create_app()

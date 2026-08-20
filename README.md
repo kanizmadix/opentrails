@@ -250,3 +250,9 @@ Mapbox, no Google. Custom popup and marker styles match the design system.
 
 Every page module calls `window.api` against `/api/*`. Endpoints that aren't
 implemented yet show empty states with skeletons, so the UI never breaks.
+
+## Live Project Guide
+
+Explore the open-data providers, Claude-assisted travel features, API surface, frontend architecture and verified local setup steps at **https://kanizmadix.github.io/opentrails/**.
+
+The hosted page is a static project overview. To use the full platform, clone this repository and run FastAPI locally with your own `ANTHROPIC_API_KEY` and any optional travel-provider credentials; no private key is embedded in the hosted page.
