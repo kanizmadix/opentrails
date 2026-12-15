@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from app.config import settings
+from app.exceptions import UpstreamAPIError
 from app.logger import get_logger
 from app.models.attractions import Attraction, AttractionCategory, AttractionDetail
 from app.models.common import GeoPoint
@@ -47,11 +48,28 @@ def _has_key() -> bool:
 async def pois_radius(lat: float, lon: float, *, radius_m: int = 2000,
                       kinds: list[str] | None = None, limit: int = 30,
                       min_rate: int = 0) -> list[Attraction]:
-    """Search POIs within radius. Falls back to Overpass when API key absent."""
+    """Search POIs within radius and return the attractions."""
+    items, _ = await pois_radius_with_source(
+        lat, lon, radius_m=radius_m, kinds=kinds, limit=limit, min_rate=min_rate
+    )
+    return items
+
+
+async def pois_radius_with_source(lat: float, lon: float, *, radius_m: int = 2000,
+                                 kinds: list[str] | None = None, limit: int = 30,
+                                 min_rate: int = 0) -> tuple[list[Attraction], str]:
     if _has_key():
-        return await _otm_pois_radius(lat, lon, radius_m=radius_m, kinds=kinds,
-                                      limit=limit, min_rate=min_rate)
-    return await _fallback_pois_radius(lat, lon, radius_m=radius_m, kinds=kinds, limit=limit)
+        try:
+            items = await _otm_pois_radius(
+                lat, lon, radius_m=radius_m, kinds=kinds, limit=limit, min_rate=min_rate
+            )
+        except UpstreamAPIError:
+            log.warning("opentripmap_unavailable_using_overpass")
+        else:
+            if items:
+                return items, "opentripmap"
+    items = await _fallback_pois_radius(lat, lon, radius_m=radius_m, kinds=kinds, limit=limit)
+    return items, "overpass"
 
 
 async def _otm_pois_radius(lat: float, lon: float, *, radius_m: int, kinds: list[str] | None,
