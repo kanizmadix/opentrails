@@ -1,126 +1,120 @@
-/* Itinerary page: form -> POST /api/itinerary/generate -> day timeline */
-(async function () {
-  if (!document.body.classList.contains("page-itinerary")) return;
+import { api, tryApi } from "../api.js";
+import { escapeText, formatMoney, renderDays } from "../itinerary-view.js";
 
-  const form = document.getElementById("itin-form");
-  const out = document.getElementById("itin-results");
-  const summary = document.getElementById("itin-summary");
+const form = document.getElementById("itin-form");
+const out = document.getElementById("itin-results");
+const summary = document.getElementById("itin-summary");
+const submit = form.querySelector('button[type="submit"]');
 
-  function fmtTime(t) {
-    if (!t) return "";
-    if (typeof t === "string" && t.includes(":")) return t;
-    return t;
-  }
+const budgetItems = {
+  accommodation: "Accommodation", food: "Food", transport: "Transport",
+  activities: "Activities", miscellaneous: "Other",
+};
 
-  function renderItin(data) {
-    if (!data || !data.days || !data.days.length) {
-      out.innerHTML = `<div class="search-empty"><div class="glyph">✶</div><p>Couldn't generate an itinerary. Try again.</p></div>`;
+function renderItinerary(data) {
+  out.innerHTML = renderDays(data.days);
+  const dayCount = `${data.days.length} ${data.days.length === 1 ? "day" : "days"}`;
+  summary.innerHTML = `
+    <div class="card">
+      <h2 class="t-title-3">${escapeText(data.title)}</h2>
+      <p class="muted t-small">${escapeText(data.request.destination)} · ${dayCount}</p>
+      ${data.summary ? `<p>${escapeText(data.summary)}</p>` : ""}
+      ${data.budget ? `<div class="budget">
+        ${Object.entries(budgetItems).map(([key, label]) => `
+          <div class="budget-row"><span>${label}</span><span>${escapeText(formatMoney(data.budget[key]))}</span></div>
+        `).join("")}
+        <div class="budget-row total"><span>Total</span><span>${escapeText(formatMoney(data.budget.total))}</span></div>
+      </div>` : ""}
+      <div class="itin-share-bar">
+        <button class="btn btn-primary" id="save-trip-btn">Save trip</button>
+        <button class="btn btn-ghost" id="share-trip-btn">Copy planner link</button>
+      </div>
+    </div>`;
+
+  const saveButton = summary.querySelector("#save-trip-btn");
+  let tripId;
+  saveButton.addEventListener("click", async () => {
+    saveButton.disabled = true;
+    const saved = await tryApi(async () => {
+      if (!tripId) {
+        const { destination, start_date, end_date, travelers, budget_usd } = data.request;
+        const trip = await api.post("/trips", {
+          name: data.title.slice(0, 200), destination, start_date, end_date, travelers, budget_usd,
+        });
+        tripId = trip.id;
+      }
+      return api.post("/itinerary/save", data, { params: { trip_id: tripId } });
+    });
+    if (!saved) {
+      saveButton.disabled = false;
       return;
     }
-    const days = data.days;
-    const totalCost = data.total_cost ?? data.budget?.total ?? days.reduce((s, d) => s + (d.estimated_cost || 0), 0);
-    const cur = data.currency || "$";
+    const link = document.createElement("a");
+    link.className = "btn btn-primary";
+    link.textContent = "View saved trip";
+    link.href = `/trip?id=${encodeURIComponent(tripId)}`;
+    saveButton.replaceWith(link);
+    window.toast?.success("Trip saved.");
+  });
 
-    out.innerHTML = `
-      <div class="timeline">
-        ${days.map((d, idx) => `
-          <div class="timeline-day reveal" data-visible="true">
-            <div class="timeline-day-header">
-              <div>
-                <div class="t-eyebrow">Day ${idx + 1}</div>
-                <h3 class="timeline-day-title">${d.title || `Day ${idx + 1}`}</h3>
-              </div>
-              <span class="timeline-day-date">${d.date || ''}</span>
-            </div>
-            ${d.summary ? `<p class="muted" style="margin-bottom:16px;">${d.summary}</p>` : ''}
-            <div class="timeline-activities">
-              ${(d.activities || []).map((a) => `
-                <div class="activity">
-                  <span class="activity-time">${fmtTime(a.time) || a.slot || ''}</span>
-                  <div class="activity-body">
-                    <span class="activity-title">${a.title || a.name}</span>
-                    ${a.description ? `<span class="activity-desc">${a.description}</span>` : ''}
-                    <div class="activity-meta">
-                      ${a.duration ? `<span>⏱ ${a.duration}</span>` : ''}
-                      ${a.cost ? `<span>${cur}${a.cost}</span>` : ''}
-                      ${a.location ? `<span>📍 ${a.location}</span>` : ''}
-                    </div>
-                  </div>
-                </div>
-              `).join("") || '<p class="muted t-small">No activities listed.</p>'}
-            </div>
-          </div>
-        `).join("")}
-      </div>
-    `;
-
-    if (summary) {
-      const breakdown = data.budget?.breakdown || {};
-      const max = Math.max(1, ...Object.values(breakdown));
-      summary.innerHTML = `
-        <div class="card">
-          <div class="t-title-3" style="margin-bottom:12px;">Trip summary</div>
-          <div class="muted t-small">${data.destination || ''} · ${days.length} day${days.length === 1 ? '' : 's'}</div>
-          <hr/>
-          <div class="budget">
-            ${Object.entries(breakdown).map(([k, v]) => `
-              <div class="budget-row"><span>${k}</span><span>${cur}${Math.round(v)}</span></div>
-              <div class="budget-bar"><span style="width:${(v / max * 100).toFixed(0)}%"></span></div>
-            `).join("")}
-            <div class="budget-row total"><span>Total</span><span>${cur}${Math.round(totalCost)}</span></div>
-          </div>
-          <div class="itin-share-bar" style="margin-top:16px;">
-            <button class="btn btn-primary" id="save-trip-btn">Save trip</button>
-            <button class="btn btn-ghost" id="share-trip-btn">Share</button>
-          </div>
-        </div>
-      `;
-      summary.querySelector("#save-trip-btn")?.addEventListener("click", async () => {
-        const r = await window.tryApi(() => window.api.post("/trips/save", { destination: data.destination, itinerary: data }));
-        if (r) window.toast?.success("Trip saved.");
-      });
-      summary.querySelector("#share-trip-btn")?.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(location.href);
-          window.toast?.success("Link copied to clipboard.");
-        } catch (_) { window.toast?.warning("Couldn't copy."); }
-      });
+  summary.querySelector("#share-trip-btn").addEventListener("click", async () => {
+    const planner = new URL("/itinerary", location.origin);
+    planner.searchParams.set("dest", data.request.destination);
+    try {
+      await navigator.clipboard.writeText(planner.href);
+      window.toast?.success("Planner link copied.");
+    } catch {
+      window.toast?.warning("Couldn't copy the planner link.");
     }
-  }
+  });
+}
 
-  async function generate() {
-    const fd = new FormData(form);
-    const body = {
-      destination: fd.get("destination"),
+async function generate(event) {
+  event.preventDefault();
+  const fd = new FormData(form);
+  const destination = fd.get("destination").trim();
+  const travelers = Number(fd.get("travelers"));
+  const selectedBudget = fd.get("budget");
+  const currency = fd.get("currency");
+  const vibes = fd.getAll("vibe");
+  if (!destination) {
+    window.toast?.warning("Enter a destination.");
+    return;
+  }
+  submit.disabled = true;
+  summary.replaceChildren();
+  window.skeleton?.inject(out, "card", 3);
+  const data = await tryApi(async () => {
+    let budget = selectedBudget === "" ? null : Number(selectedBudget) * travelers;
+    if (budget > 0 && currency !== "USD") {
+      const conversion = await api.get("/destinations/currency", { params: { from: currency, to: "USD", amount: budget } });
+      budget = conversion.amount;
+    }
+    return api.post("/itinerary/generate", {
+      destination, travelers,
       start_date: fd.get("start_date"),
       end_date: fd.get("end_date"),
-      travelers: parseInt(fd.get("travelers") || "1", 10),
-      budget: parseFloat(fd.get("budget") || 0) || null,
-      vibe: fd.getAll("vibe"),
-      currency: fd.get("currency") || "USD",
-    };
-    if (!body.destination || !body.start_date || !body.end_date) {
-      window.toast?.warning("Destination and dates are required.");
-      return;
-    }
-    if (window.skeleton) window.skeleton.inject(out, "card", 3);
-    const data = await window.tryApi(() => window.api.post("/itinerary/generate", body));
-    if (data) renderItin(data);
-  }
-
-  if (form) {
-    form.addEventListener("submit", (e) => { e.preventDefault(); generate(); });
-    const params = new URLSearchParams(location.search);
-    if (params.get("dest")) form.querySelector('[name="destination"]').value = params.get("dest");
-  }
-
-  // Vibe chips toggle
-  document.querySelectorAll(".vibe-row .chip").forEach((c) => {
-    c.addEventListener("click", () => {
-      const pressed = c.getAttribute("aria-pressed") === "true";
-      c.setAttribute("aria-pressed", pressed ? "false" : "true");
-      const hidden = c.querySelector("input[type='hidden']");
-      if (hidden) hidden.disabled = pressed;
+      budget_usd: budget,
+      interests: vibes.filter((vibe) => !["relaxed", "active"].includes(vibe)),
+      pace: vibes.includes("relaxed") ? "relaxed" : vibes.includes("active") ? "packed" : "balanced",
     });
   });
-})();
+  submit.disabled = false;
+  if (data) {
+    renderItinerary(data);
+  } else {
+    out.textContent = "Couldn’t generate an itinerary. Check the message and try again.";
+  }
+}
+
+form.addEventListener("submit", generate);
+const city = new URLSearchParams(location.search).get("dest");
+if (city) form.elements.destination.value = city;
+
+for (const chip of form.querySelectorAll(".vibe-row .chip")) {
+  chip.addEventListener("click", () => {
+    const pressed = chip.getAttribute("aria-pressed") === "true";
+    chip.setAttribute("aria-pressed", String(!pressed));
+    chip.querySelector("input").disabled = pressed;
+  });
+}

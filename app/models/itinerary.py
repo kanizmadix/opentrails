@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Self
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.models.common import Money
 
@@ -19,6 +20,12 @@ class ItineraryRequest(BaseModel):
     dietary: list[str] = Field(default_factory=list)
     mobility: str | None = None
     notes: str | None = None
+
+    @model_validator(mode="after")
+    def validate_dates(self) -> Self:
+        if self.end_date < self.start_date:
+            raise ValueError("End date must be on or after start date.")
+        return self
 
 
 class ItineraryActivity(BaseModel):

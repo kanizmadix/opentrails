@@ -9,7 +9,7 @@
     <div class="row-between" style="margin-bottom: 32px;">
       <div>
         <div class="t-eyebrow">Trips</div>
-        <h1 class="t-headline">Your saved adventures.</h1>
+        <h1 id="trip-heading" class="t-headline">Your saved adventures.</h1>
       </div>
       <a class="btn btn-primary" href="/itinerary">+ New trip</a>
     </div>
@@ -32,4 +32,4 @@
 </section>
 {% endblock %}
 
-{% block body_scripts %}<script src="/static/js/pages/trip.js"></script>{% endblock %}
+{% block body_scripts %}<script type="module" src="/static/js/pages/trip.js"></script>{% endblock %}
