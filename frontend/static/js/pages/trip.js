@@ -1,3 +1,6 @@
+import { api, tryApi } from "../api.js";
+import { escapeText, renderDays } from "../itinerary-view.js";
+
 /* Trips and wishlist management */
 (async function () {
   if (!document.body.classList.contains("page-trip") && !document.body.classList.contains("page-wishlist")) return;
@@ -8,6 +11,25 @@
   function gradient(seed) {
     let h = 0; for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
     return `linear-gradient(135deg, hsl(${h%360},45%,72%), hsl(${(h+50)%360},45%,82%))`;
+  }
+
+  const tripId = new URLSearchParams(location.search).get("id");
+  if (tripId && /^\d+$/.test(tripId) && tripsGrid) {
+    document.querySelector("#trip-heading").textContent = "Saved itinerary";
+    const trip = await tryApi(() => api.get(`/trips/${tripId}`));
+    if (!trip) {
+      tripsGrid.textContent = "This trip could not be loaded.";
+      return;
+    }
+    document.querySelector("#trip-heading").textContent = trip.name;
+    tripsGrid.classList.remove("trips-grid");
+    try {
+      const days = await api.get(`/itinerary/trip/${tripId}`);
+      tripsGrid.innerHTML = renderDays(days);
+    } catch (error) {
+      tripsGrid.textContent = error.status === 404 ? "This trip has no saved itinerary." : "The itinerary could not be loaded.";
+    }
+    return;
   }
 
   async function loadTrips() {
@@ -26,8 +48,8 @@
         <a class="trip-card" href="/trip?id=${encodeURIComponent(t.id)}">
           <div class="cover" style="background-image:${bg};background-size:cover;background-position:center;${!t.destination ? `background:${gradient(slug)};` : ''}"></div>
           <div class="body">
-            <div class="title">${t.destination || 'Untitled trip'}</div>
-            <div class="dates">${t.start_date || ''} — ${t.end_date || ''}</div>
+            <div class="title">${escapeText(t.destination || 'Untitled trip')}</div>
+            <div class="dates">${escapeText(t.start_date)} — ${escapeText(t.end_date)}</div>
           </div>
         </a>
       `;

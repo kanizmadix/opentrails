@@ -38,7 +38,7 @@ async function request(method, path, { body, params, headers = {}, signal } = {}
   } catch (_) { /* ignore */ }
 
   if (!res.ok) {
-    const msg = (data && data.detail) || (data && data.message) || res.statusText || `Request failed (${res.status})`;
+    const msg = (data && data.detail) || (data && data.error?.message) || (data && data.message) || res.statusText || `Request failed (${res.status})`;
     const e = new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
     e.status = res.status;
     e.data = data;

@@ -6,7 +6,7 @@ import pkgutil
 import time
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -108,6 +108,18 @@ def _register_pages(app: FastAPI) -> None:
         if app.state.templates is None:
             return HTMLResponse("<h1>OpenTrails</h1><p>Frontend not yet built.</p>")
         return app.state.templates.TemplateResponse(request, "home.html")
+
+    pages = {
+        "about", "attractions", "destination", "flights", "hotels",
+        "itinerary", "search", "trip", "wishlist",
+    }
+
+    @app.get("/{page}", response_class=HTMLResponse, include_in_schema=False)
+    async def page_view(request: Request, page: str):
+        if page not in pages or app.state.templates is None:
+            raise HTTPException(status_code=404, detail="Page not found")
+        return app.state.templates.TemplateResponse(request, f"{page}.html")
+
 
 
 app = create_app()

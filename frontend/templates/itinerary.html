@@ -41,7 +41,7 @@
       </div>
 
       <div class="row-end">
-        <select class="select" name="currency" style="max-width: 120px;">
+        <select class="select" name="currency" aria-label="Budget currency" style="max-width: 120px;">
           <option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>INR</option>
         </select>
         <button class="btn btn-primary btn-lg" type="submit">Generate itinerary</button>
@@ -53,11 +53,11 @@
 <section class="section-tight">
   <div class="container">
     <div class="itin-results">
-      <div id="itin-results"></div>
+      <div id="itin-results" aria-live="polite"></div>
       <aside id="itin-summary"></aside>
     </div>
   </div>
 </section>
 {% endblock %}
 
-{% block body_scripts %}<script src="/static/js/pages/itinerary.js"></script>{% endblock %}
+{% block body_scripts %}<script type="module" src="/static/js/pages/itinerary.js"></script>{% endblock %}
