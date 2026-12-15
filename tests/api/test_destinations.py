@@ -39,7 +39,7 @@ def test_destinations_weather(app_client, disable_rate_limit):
 @respx.mock
 def test_destinations_currency(app_client, disable_rate_limit):
     respx.get(f"{settings.FRANKFURTER_BASE}/latest").mock(
-        return_value=Response(200, json={"date": "2026-04-30", "rates": {"EUR": 92.0}})
+        return_value=Response(200, json={"date": "2026-04-30", "rates": {"EUR": 0.92}})
     )
     resp = app_client.get("/api/destinations/currency", params={"from": "USD", "to": "EUR", "amount": 100})
     assert resp.status_code == 200
