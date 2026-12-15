@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     OPENTRIPMAP_BASE: str = "https://api.opentripmap.com/0.1"
     OPEN_METEO_BASE: str = "https://api.open-meteo.com/v1"
     REST_COUNTRIES_BASE: str = "https://restcountries.com/v3.1"
-    FRANKFURTER_BASE: str = "https://api.frankfurter.app"
+    FRANKFURTER_BASE: str = "https://api.frankfurter.dev/v1"
     WIKIPEDIA_BASE: str = "https://en.wikipedia.org/api/rest_v1"
     WIKIVOYAGE_BASE: str = "https://en.wikivoyage.org/api/rest_v1"
     AMADEUS_BASE: str = "https://test.api.amadeus.com"

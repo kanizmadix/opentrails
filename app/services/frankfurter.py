@@ -14,7 +14,7 @@ _CACHE_TTL = 60 * 60 * 6  # 6h
 
 
 async def convert(from_ccy: str, to_ccy: str, *, amount: float = 1.0,
-                  on_date: date | None = None) -> dict[str, float]:
+                  on_date: date | None = None) -> dict[str, float | str]:
     """Return {amount, rate, from, to, date}."""
     from_ccy = from_ccy.upper()
     to_ccy = to_ccy.upper()
@@ -22,19 +22,18 @@ async def convert(from_ccy: str, to_ccy: str, *, amount: float = 1.0,
         return {"amount": amount, "rate": 1.0, "from": from_ccy, "to": to_ccy,
                 "date": (on_date or date.today()).isoformat()}
     date_path = on_date.isoformat() if on_date else "latest"
-    key = f"frankfurter:{date_path}:{from_ccy}:{to_ccy}:{amount}"
+    key = f"frankfurter:rate:{date_path}:{from_ccy}:{to_ccy}"
 
     async def _fetch() -> dict:
         url = f"{settings.FRANKFURTER_BASE}/{date_path}"
-        params = {"from": from_ccy, "to": to_ccy, "amount": amount}
+        params = {"base": from_ccy, "symbols": to_ccy}
         return await get_json(url, params=params)
 
     raw = await cache.get_or_set(key, _fetch, ttl=_CACHE_TTL)
     rates = raw.get("rates") or {}
-    converted = float(rates.get(to_ccy, 0.0))
-    rate = converted / amount if amount else 0.0
+    rate = float(rates.get(to_ccy, 0.0))
     return {
-        "amount": converted,
+        "amount": amount * rate,
         "rate": rate,
         "from": from_ccy,
         "to": to_ccy,
@@ -49,7 +48,7 @@ async def latest_rates(base: str = "USD") -> dict[str, float]:
 
     async def _fetch() -> dict:
         url = f"{settings.FRANKFURTER_BASE}/latest"
-        return await get_json(url, params={"from": base})
+        return await get_json(url, params={"base": base})
 
     raw = await cache.get_or_set(key, _fetch, ttl=_CACHE_TTL)
     return {k: float(v) for k, v in (raw.get("rates") or {}).items()}
