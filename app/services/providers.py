@@ -138,8 +138,9 @@ async def search_attractions(*, lat: float, lon: float, radius_m: int = 2000,
                              kinds: list[str] | None = None,
                              limit: int = 30) -> tuple[list[Attraction], str]:
     """Returns (attractions, provider). OpenTripMap if keyed, else Overpass."""
-    items = await opentripmap.pois_radius(lat, lon, radius_m=radius_m, kinds=kinds, limit=limit)
-    provider = "opentripmap" if settings.OPENTRIPMAP_API_KEY else "overpass"
+    items, provider = await opentripmap.pois_radius_with_source(
+        lat, lon, radius_m=radius_m, kinds=kinds, limit=limit
+    )
     if not items:
         items = _mock_attractions(lat, lon, limit)
         provider = "mock"

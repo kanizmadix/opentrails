@@ -5,6 +5,7 @@ from datetime import date, timedelta
 
 import pytest
 
+from app.exceptions import UpstreamAPIError
 from app.models.flights import FlightSearchRequest
 from app.models.hotels import HotelSearchRequest
 from app.services import providers
@@ -48,3 +49,24 @@ async def test_search_attractions_returns_mock_when_no_data(monkeypatch):
     )
     assert provider in ("mock",)
     assert len(items) > 0
+
+
+@pytest.mark.asyncio
+async def test_search_attractions_reports_overpass_after_provider_failure(monkeypatch):
+    monkeypatch.setattr("app.services.opentripmap._has_key", lambda: True)
+
+    async def unavailable(*args, **kwargs):
+        raise UpstreamAPIError("provider unavailable")
+
+    async def nearby(*args, **kwargs):
+        return [{
+            "id": "node/42", "name": "Town Museum", "lat": 48.85, "lon": 2.35,
+            "tags": {"tourism": "museum"},
+        }]
+
+    monkeypatch.setattr("app.services.opentripmap._otm_pois_radius", unavailable)
+    monkeypatch.setattr("app.services.opentripmap.overpass.query_pois", nearby)
+    items, source = await providers.search_attractions(lat=48.85, lon=2.35)
+
+    assert source == "overpass"
+    assert [item.name for item in items] == ["Town Museum"]
