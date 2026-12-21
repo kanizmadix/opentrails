@@ -256,3 +256,16 @@ implemented yet show empty states with skeletons, so the UI never breaks.
 Explore the open-data providers, Claude-assisted travel features, API surface, frontend architecture and verified local setup steps at **https://kanizmadix.github.io/opentrails/**.
 
 The hosted page is a static project overview. To use the full platform, clone this repository and run FastAPI locally with your own `ANTHROPIC_API_KEY` and any optional travel-provider credentials; no private key is embedded in the hosted page.
+
+### Daily travel outlook
+
+[Daily travel outlook](.github/workflows/outlook.yml) updates the static guide at
+01:23 UTC, with a fallback at 05:23 UTC. One batched request to
+[Open-Meteo](https://open-meteo.com/en/pricing) covers Paris, Tokyo and Lisbon
+on the free non-commercial tier. No API key or application server is needed.
+
+The workflow checks dates, locations, units and measurements before committing
+the three-day outlook to `host/index.html`. A failed fetch keeps the previous
+forecast. After a successful commit, retries that UTC day skip the fetch.
+Use **Actions → Daily travel outlook → Run workflow** on main to retry a
+failure or republish the latest page without an extra commit.

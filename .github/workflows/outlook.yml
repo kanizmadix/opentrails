@@ -1,0 +1,57 @@
+name: Daily travel outlook
+
+on:
+  schedule:
+    # 06:53 and 10:53 India time. The second run recovers missed refreshes.
+    - cron: '23 1,5 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: daily-outlook
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.publish.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check validation and retry behavior
+        run: python -m unittest tests.test_outlook
+      - name: Fetch and validate all destinations
+        run: python scripts/outlook.py
+      - name: Commit the forecast if changed
+        id: publish
+        run: |
+          if git diff --quiet -- host/index.html; then
+            echo "No new forecast to publish." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git diff --check -- host/index.html
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Refresh three-day travel forecasts for $(date -u +%F)" -- host/index.html
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+  # A push made with GITHUB_TOKEN does not trigger the regular Pages push job.
+  deploy:
+    needs: refresh
+    if: needs.refresh.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

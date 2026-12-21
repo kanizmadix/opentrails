@@ -42,6 +42,17 @@
   </header>
 
   <div class="wrap">
+    <section id="outlook" aria-labelledby="outlook-title">
+      <h2 id="outlook-title">Three-day travel outlook</h2>
+      <p>Local dates, low and high temperatures in °C, and peak chance of precipitation.
+        <a href="https://open-meteo.com/">Weather data by Open-Meteo</a>.</p>
+      <ul class="grid">
+        <!-- outlook:start -->
+        <li>Forecast pending the first daily update.</li>
+        <!-- outlook:end -->
+      </ul>
+    </section>
+
     <section id="about" aria-labelledby="about-h">
       <h2 id="about-h">What it does</h2>
       <p class="lede">OpenTrails is a FastAPI travel platform that aggregates open travel data — OpenStreetMap/Nominatim, OpenTripMap, Overpass, Open-Meteo, REST Countries, Frankfurter, Wikipedia and Wikivoyage — alongside Amadeus and Kiwi flight/hotel offers. Claude handles the generative side: day-by-day itineraries, packing lists, phrasebooks, destination intel, and bundle recommendations. It ships with a build-free Jinja2 + vanilla JS frontend and SQLite persistence for trips, itineraries, wishlist, and search history.</p>
