@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   refresh:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'kanizmadix/opentrails' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     permissions:
@@ -42,7 +42,8 @@ jobs:
           git diff --check -- host/index.html
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Refresh three-day travel forecasts for $(date -u +%F)" -- host/index.html
+          git commit --author='Kanishk S <139732053+kanizmadix@users.noreply.github.com>' \
+            -m "Refresh three-day travel forecasts for $(date -u +%F)" -- host/index.html
           git push origin HEAD:main
           echo "changed=true" >> "$GITHUB_OUTPUT"
 

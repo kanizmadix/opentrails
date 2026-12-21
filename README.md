@@ -269,3 +269,7 @@ the three-day outlook to `host/index.html`. A failed fetch keeps the previous
 forecast. After a successful commit, retries that UTC day skip the fetch.
 Use **Actions → Daily travel outlook → Run workflow** on main to retry a
 failure or republish the latest page without an extra commit.
+
+Scheduled forecast commits use the project owner’s GitHub no-reply address
+as author. GitHub Actions remains the committer and pushes the automated
+update. The refresh job runs only in `kanizmadix/opentrails` on `main`.
