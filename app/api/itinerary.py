@@ -26,7 +26,7 @@ async def generate(req: ItineraryRequest) -> ItineraryResponse:
     if place.geo:
         try:
             weather = await open_meteo.forecast(
-                place.geo.lat, place.geo.lon, days=min((req.end_date - req.start_date).days + 1, 16)
+                place.geo.lat, place.geo.lon, days=16
             )
         except UpstreamAPIError:
             log.warning("itinerary_weather_unavailable")

@@ -39,7 +39,7 @@ LUGGAGE: {req.luggage_type}
 SEASON HINT: {req.season or "auto-detect"}
 NOTES: {req.notes or "(none)"}
 
-WEATHER: {weather.summary or "unknown"}
+WEATHER: {weather.for_trip(req.start_date, req.end_date)}
 COUNTRY: {country.name} (plug types: {", ".join(country.plug_types) or "unknown"};
 drives on: {country.drives_on or "unknown"}; calling code: {country.calling_code or "unknown"})
 

@@ -1,6 +1,8 @@
 """Destination intelligence and country profile models."""
 from __future__ import annotations
 
+from datetime import date
+
 from pydantic import BaseModel, Field
 
 
@@ -12,14 +14,41 @@ class VisaInfo(BaseModel):
 
 
 class WeatherSummary(BaseModel):
-    daily_high_c: list[float] = Field(default_factory=list)
-    daily_low_c: list[float] = Field(default_factory=list)
-    daily_precip_mm: list[float] = Field(default_factory=list)
+    daily_high_c: list[float | None] = Field(default_factory=list)
+    daily_low_c: list[float | None] = Field(default_factory=list)
+    daily_precip_mm: list[float | None] = Field(default_factory=list)
     dates: list[str] = Field(default_factory=list)
     summary: str | None = None
     avg_high_c: float | None = None
     avg_low_c: float | None = None
     rainy_days: int | None = None
+
+    def for_trip(self, start: date, end: date) -> str:
+        """Only describe local dates covered by both the forecast and the trip."""
+        unknown = "Weather unavailable for these dates. Do not assume a forecast."
+        if len(set(self.dates)) != len(self.dates):
+            return unknown
+
+        def value(series: list[float | None], index: int, unit: str) -> str:
+            if len(series) != len(self.dates) or series[index] is None:
+                return "unknown"
+            return f"{series[index]:g} {unit}"
+
+        rows = []
+        for i, day in enumerate(self.dates):
+            try:
+                local_date = date.fromisoformat(day)
+            except ValueError:
+                continue
+            if start <= local_date <= end:
+                rows.append(
+                    f"{local_date}: low {value(self.daily_low_c, i, '°C')}, "
+                    f"high {value(self.daily_high_c, i, '°C')}, "
+                    f"precipitation {value(self.daily_precip_mm, i, 'mm')}"
+                )
+        if not rows:
+            return unknown
+        return "Unlisted dates have no forecast.\n" + "\n".join(rows)
 
 
 class BestSeasonInfo(BaseModel):
