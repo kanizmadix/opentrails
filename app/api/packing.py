@@ -21,7 +21,7 @@ async def generate(req: PackingRequest) -> PackingList:
                              code_alpha2=place.country_code)
     if place.geo:
         weather = await open_meteo.forecast(place.geo.lat, place.geo.lon,
-                                            days=min((req.end_date - req.start_date).days + 1, 16))
+                                            days=16)
     if place.country_code:
         try:
             country = await rest_countries.country(place.country_code)

@@ -70,9 +70,9 @@ def _summarize(raw: dict[str, Any]) -> WeatherSummary:
         if rainy_days:
             summary += f", {rainy_days} days with notable rain"
     return WeatherSummary(
-        daily_high_c=highs,
-        daily_low_c=lows,
-        daily_precip_mm=precip,
+        daily_high_c=daily.get("temperature_2m_max") or [],
+        daily_low_c=daily.get("temperature_2m_min") or [],
+        daily_precip_mm=daily.get("precipitation_sum") or [],
         dates=dates,
         avg_high_c=avg_high,
         avg_low_c=avg_low,

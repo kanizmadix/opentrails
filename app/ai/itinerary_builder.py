@@ -42,12 +42,6 @@ def _format_attractions(attractions: list[Attraction]) -> str:
     return "\n".join(lines)
 
 
-def _format_weather(weather: WeatherSummary) -> str:
-    if not weather or weather.summary is None:
-        return "Weather data unavailable."
-    return weather.summary
-
-
 def _build_user_prompt(req: ItineraryRequest, attractions: list[Attraction],
                        weather: WeatherSummary) -> str:
     duration = (req.end_date - req.start_date).days + 1
@@ -62,7 +56,7 @@ DIETARY: {", ".join(req.dietary) or "none"}
 MOBILITY: {req.mobility or "no restrictions"}
 NOTES: {req.notes or "(none)"}
 
-WEATHER FORECAST: {_format_weather(weather)}
+WEATHER FORECAST: {weather.for_trip(req.start_date, req.end_date)}
 
 CANDIDATE ATTRACTIONS:
 {_format_attractions(attractions)}
