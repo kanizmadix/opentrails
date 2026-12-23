@@ -5,7 +5,7 @@ remains usable in dev mode.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from app.config import settings
 from app.logger import get_logger
@@ -68,7 +68,7 @@ async def search_flights(req: FlightSearchRequest) -> FlightSearchResponse:
                   key=lambda o: sum(s.duration_minutes for s in o.segments)) if offers else None
     return FlightSearchResponse(
         request=req, offers=offers, provider=provider,
-        fetched_at=datetime.utcnow(), cheapest=cheapest, fastest=fastest,
+        fetched_at=datetime.now(UTC), cheapest=cheapest, fastest=fastest,
     )
 
 
@@ -111,7 +111,7 @@ async def search_hotels(req: HotelSearchRequest) -> HotelSearchResponse:
         offers = _mock_hotels(req)
         provider = "mock"
     return HotelSearchResponse(
-        request=req, offers=offers, provider=provider, fetched_at=datetime.utcnow(),
+        request=req, offers=offers, provider=provider, fetched_at=datetime.now(UTC),
     )
 
 
