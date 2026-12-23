@@ -36,7 +36,14 @@ async def flight_search(*, origin: str, destination: str, date_from: date,
     }
     url = f"{settings.KIWI_BASE}/v2/search"
     raw = await get_json(url, params=params, headers={"apikey": settings.KIWI_API_KEY})
-    return [_to_offer(item, currency) for item in (raw.get("data") or [])]
+    # An absent segment time must never appear as the current time.
+    offers = []
+    for item in raw.get("data") or []:
+        routes = item.get("route")
+        if not routes or not all(r.get("local_departure") and r.get("local_arrival") for r in routes):
+            continue
+        offers.append(_to_offer(item, currency))
+    return offers
 
 
 def _to_offer(item: dict[str, Any], currency: str) -> FlightOffer:
@@ -45,10 +52,8 @@ def _to_offer(item: dict[str, Any], currency: str) -> FlightOffer:
         segments.append(FlightSegment(
             origin=route.get("flyFrom", ""),
             destination=route.get("flyTo", ""),
-            departure_at=datetime.fromisoformat(route.get("local_departure", "").replace("Z", "+00:00"))
-            if route.get("local_departure") else datetime.utcnow(),
-            arrival_at=datetime.fromisoformat(route.get("local_arrival", "").replace("Z", "+00:00"))
-            if route.get("local_arrival") else datetime.utcnow(),
+            departure_at=datetime.fromisoformat(route["local_departure"].replace("Z", "+00:00")),
+            arrival_at=datetime.fromisoformat(route["local_arrival"].replace("Z", "+00:00")),
             carrier=route.get("airline", ""),
             flight_number=f"{route.get('airline','')}{route.get('flight_no','')}",
             duration_minutes=int((route.get("duration") or 0) / 60) if route.get("duration") else 0,
